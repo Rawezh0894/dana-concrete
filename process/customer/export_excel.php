@@ -4,36 +4,19 @@ session_start();
 require_once '../../config/db_conected.php';
 require_once '../../config/permissions.php';
 
+header('Content-Type: application/json; charset=utf-8');
+
 if (!isset($_SESSION['user_id'])) {
     http_response_code(401);
-    echo 'Unauthorized';
+    echo json_encode(['success' => false, 'message' => 'Unauthorized'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
 if (!hasPermission('view_customer')) {
     http_response_code(403);
-    echo 'Permission denied';
+    echo json_encode(['success' => false, 'message' => 'Permission denied'], JSON_UNESCAPED_UNICODE);
     exit;
 }
-
-$filename = 'customers_debt_' . date('Y-m-d_H-i-s') . '.xls';
-
-header('Content-Type: application/vnd.ms-excel; charset=utf-8');
-header('Content-Disposition: attachment; filename="' . $filename . '"');
-header('Cache-Control: max-age=0');
-header('Pragma: no-cache');
-header('Expires: 0');
-
-echo "\xEF\xBB\xBF";
-echo "<meta charset=\"UTF-8\">";
-echo "<table border=\"1\">";
-echo "<thead>";
-echo "<tr>";
-echo "<th>ناو</th>";
-echo "<th>بڕی قەرز (USD)</th>";
-echo "</tr>";
-echo "</thead>";
-echo "<tbody>";
 
 try {
     $usdRate = 139250;
@@ -48,59 +31,64 @@ try {
         error_log('Failed to read usd_iqd_rate setting: ' . $e->getMessage());
     }
 
+    $iqdToUsdRate = ($usdRate > 0) ? ($usdRate / 100) : 0;
+
     $query = "
-        SELECT 
+        SELECT
             c.id,
             c.name,
+            c.mobile1,
+            c.mobile2,
             IFNULL(c.opening_debt_usd, 0) AS opening_debt_usd,
             IFNULL(c.opening_debt_iqd, 0) AS opening_debt_iqd,
-            COALESCE(SUM(CASE WHEN s.payment_type = 'قەرز' THEN s.remaining_amount ELSE 0 END), 0) AS remaining_amount
+            COALESCE(SUM(CASE
+                WHEN s.payment_type = 'قەرز'
+                    AND (s.amount_paid_iq IS NULL OR s.amount_paid_iq = 0)
+                THEN s.remaining_amount
+                ELSE 0
+            END), 0) AS remaining_usd,
+            COALESCE(SUM(CASE
+                WHEN s.payment_type = 'قەرز' AND s.amount_paid_iq > 0
+                THEN s.remaining_amount
+                ELSE 0
+            END), 0) AS remaining_iqd
         FROM customers c
-        LEFT JOIN sales s 
-            ON c.id = s.customer_id 
-            AND s.payment_type = 'قەرز' 
-            AND s.remaining_amount > 0
-        GROUP BY c.id, c.name, c.opening_debt_usd, c.opening_debt_iqd
+        LEFT JOIN sales s ON c.id = s.customer_id
+        GROUP BY c.id, c.name, c.mobile1, c.mobile2, c.opening_debt_usd, c.opening_debt_iqd
         ORDER BY c.name ASC
     ";
 
     $stmt = $pdo->query($query);
+    $rows = [];
 
-    $hasRows = false;
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
         $openingDebtUsd = (float)($row['opening_debt_usd'] ?? 0);
         $openingDebtIqd = (float)($row['opening_debt_iqd'] ?? 0);
-        $remainingAmount = (float)($row['remaining_amount'] ?? 0);
+        $remainingUsd = (float)($row['remaining_usd'] ?? 0);
+        $remainingIqd = (float)($row['remaining_iqd'] ?? 0);
+        $iqdAsUsd = ($iqdToUsdRate > 0)
+            ? (($openingDebtIqd + $remainingIqd) / $iqdToUsdRate)
+            : 0;
 
-        $iqdToUsdRate = ($usdRate > 0) ? ($usdRate / 100) : 0;
-        $openingDebtIqdUsd = ($iqdToUsdRate > 0) ? ($openingDebtIqd / $iqdToUsdRate) : 0;
-
-        $totalDebtUsd = $openingDebtUsd + $remainingAmount + $openingDebtIqdUsd;
-
-        if ($totalDebtUsd <= 0) {
-            continue;
-        }
-
-        $hasRows = true;
-
-        $safeName = htmlspecialchars($row['name'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $formattedDebt = number_format($totalDebtUsd, 2, '.', '');
-
-        echo "<tr>";
-        echo "<td>{$safeName}</td>";
-        echo "<td>{$formattedDebt}</td>";
-        echo "</tr>";
+        $rows[] = [
+            'name' => (string)($row['name'] ?? ''),
+            'mobile1' => (string)($row['mobile1'] ?? ''),
+            'mobile2' => (string)($row['mobile2'] ?? ''),
+            'remaining_amount' => round($openingDebtUsd + $remainingUsd + $iqdAsUsd, 2),
+        ];
     }
 
-    if (!$hasRows) {
-        echo "<tr><td colspan=\"2\">هیچ داتایەک نەدۆزرایەوە</td></tr>";
-    }
+    echo json_encode([
+        'success' => true,
+        'exported_at' => date('Y-m-d H:i'),
+        'data' => $rows,
+    ], JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
     error_log('Customer Excel export failed: ' . $e->getMessage());
-    echo "<tr><td colspan=\"2\">هەڵە ڕوویدا لە دروستکردنی فایلەکە</td></tr>";
+    http_response_code(500);
+    echo json_encode([
+        'success' => false,
+        'message' => 'هەڵە ڕوویدا لە دروستکردنی فایلەکە',
+    ], JSON_UNESCAPED_UNICODE);
 }
-
-echo "</tbody>";
-echo "</table>";
 exit;
-

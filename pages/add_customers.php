@@ -52,7 +52,7 @@ if (!hasPermission('view_customer')) {
 
         <div>
             <button class="btn btn-success me-2" id="exportCustomersExcelBtn" style="background: var(--seafoam-green); font-weight: bold;">
-                <i class="fas fa-file-excel"></i> ئیکسپۆرت بۆ Excel
+                <i class="fas fa-file-excel"></i> ئیکسپۆرتی Excel (.xlsx)
             </button>
             <button class="btn btn-success me-2" id="exportPaymentHistoryExcelBtn" style="background: var(--seafoam-green); font-weight: bold;">
                 <i class="fas fa-file-excel"></i> ئیکسپۆرتی مێژووی دانەوەکانی قەرز
@@ -281,6 +281,7 @@ if (!hasPermission('view_customer')) {
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" nonce="<?php echo $csp_nonce; ?>"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" nonce="<?php echo $csp_nonce; ?>"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" nonce="<?php echo $csp_nonce; ?>"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js" nonce="<?php echo $csp_nonce; ?>"></script>
 <script src="../assets/js/swalAlert.js" nonce="<?php echo $csp_nonce; ?>"></script>
 <!-- AG Grid JS -->
 <script src="https://cdn.jsdelivr.net/npm/ag-grid-community@31.0.0/dist/ag-grid-community.min.js" nonce="<?php echo $csp_nonce; ?>"></script>

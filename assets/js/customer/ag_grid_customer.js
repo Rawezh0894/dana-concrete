@@ -281,18 +281,7 @@ window.reloadCustomers = function () {
     loadCustomerData(true); // Preserve pagination state
 };
 
-// Export to CSV
-function exportCustomersToExcel() {
-    if (customerGridApi) {
-        const params = {
-            fileName: `کڕیارەکان_${new Date().toISOString().split('T')[0]}.csv`
-        };
-        customerGridApi.exportDataAsCsv(params);
-    }
-}
-
-// Export function for button
-window.exportCustomersToExcel = exportCustomersToExcel;
+// Excel export is handled by assets/js/customer/export_customers_excel.js
 
 // Initialize Grid
 document.addEventListener('DOMContentLoaded', function () {
