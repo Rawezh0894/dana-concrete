@@ -48,12 +48,15 @@ function customerHeaderStyle() {
 }
 
 function customerDataStyle(isAlt) {
-    return {
+    const style = {
         font: customerExcelFont(),
-        fill: isAlt ? { patternType: 'solid', fgColor: { rgb: CUSTOMER_EXCEL_THEME.altRow } } : undefined,
         alignment: customerExcelAlign(),
         border: customerExcelBorder()
     };
+    if (isAlt) {
+        style.fill = { patternType: 'solid', fgColor: { rgb: CUSTOMER_EXCEL_THEME.altRow } };
+    }
+    return style;
 }
 
 function customerEmptyStyle() {
@@ -74,7 +77,7 @@ function buildCustomerWorkbook(rows) {
         'ناوی کڕیار',
         'ژمارە مۆبایلی یەکەم',
         'ژمارە مۆبایلی دووەم',
-        'بڕی پارەی ماوە لەسەر کڕیار'
+        'کۆی قەرزی سەر کڕیار'
     ];
     const colCount = headers.length;
     const headerStyle = customerHeaderStyle();
@@ -91,11 +94,12 @@ function buildCustomerWorkbook(rows) {
         rows.forEach((row, index) => {
             const style = customerDataStyle(index % 2 === 1);
             const textStyle = Object.assign({}, style, { numFmt: '@' });
+            const amountStyle = Object.assign({}, style, { numFmt: '#,##0.00' });
             aoa.push([
                 customerStyledCell(row.name || '', style, 's'),
                 customerStyledCell(row.mobile1 || '', textStyle, 's'),
                 customerStyledCell(row.mobile2 || '', textStyle, 's'),
-                customerStyledCell(Number(row.remaining_amount || 0), style, 'n')
+                customerStyledCell(Number(row.total_debt || 0), amountStyle, 'n')
             ]);
         });
     }

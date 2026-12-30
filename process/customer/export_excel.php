@@ -32,49 +32,51 @@ try {
     }
 
     $iqdToUsdRate = ($usdRate > 0) ? ($usdRate / 100) : 0;
+    $creditPaymentType = 'قەرز';
 
-    $query = "
+    $customersStmt = $pdo->query("
         SELECT
-            c.id,
-            c.name,
-            c.mobile1,
-            c.mobile2,
-            IFNULL(c.opening_debt_usd, 0) AS opening_debt_usd,
-            IFNULL(c.opening_debt_iqd, 0) AS opening_debt_iqd,
-            COALESCE(SUM(CASE
-                WHEN s.payment_type = 'قەرز'
-                    AND (s.amount_paid_iq IS NULL OR s.amount_paid_iq = 0)
-                THEN s.remaining_amount
-                ELSE 0
-            END), 0) AS remaining_usd,
-            COALESCE(SUM(CASE
-                WHEN s.payment_type = 'قەرز' AND s.amount_paid_iq > 0
-                THEN s.remaining_amount
-                ELSE 0
-            END), 0) AS remaining_iqd
-        FROM customers c
-        LEFT JOIN sales s ON c.id = s.customer_id
-        GROUP BY c.id, c.name, c.mobile1, c.mobile2, c.opening_debt_usd, c.opening_debt_iqd
-        ORDER BY c.name ASC
-    ";
+            id,
+            name,
+            mobile1,
+            mobile2,
+            IFNULL(opening_debt_usd, 0) AS opening_debt_usd,
+            IFNULL(opening_debt_iqd, 0) AS opening_debt_iqd
+        FROM customers
+        ORDER BY name ASC
+    ");
+    $customers = $customersStmt->fetchAll(PDO::FETCH_ASSOC);
 
-    $stmt = $pdo->query($query);
+    $salesStmt = $pdo->prepare("
+        SELECT
+            customer_id,
+            COALESCE(SUM(remaining_amount), 0) AS sales_remaining_usd
+        FROM sales
+        WHERE payment_type = ?
+          AND remaining_amount > 0
+        GROUP BY customer_id
+    ");
+    $salesStmt->execute([$creditPaymentType]);
+
+    $salesRemainingByCustomer = [];
+    while ($saleRow = $salesStmt->fetch(PDO::FETCH_ASSOC)) {
+        $salesRemainingByCustomer[(int)$saleRow['customer_id']] = (float)$saleRow['sales_remaining_usd'];
+    }
+
     $rows = [];
-
-    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-        $openingDebtUsd = (float)($row['opening_debt_usd'] ?? 0);
-        $openingDebtIqd = (float)($row['opening_debt_iqd'] ?? 0);
-        $remainingUsd = (float)($row['remaining_usd'] ?? 0);
-        $remainingIqd = (float)($row['remaining_iqd'] ?? 0);
-        $iqdAsUsd = ($iqdToUsdRate > 0)
-            ? (($openingDebtIqd + $remainingIqd) / $iqdToUsdRate)
-            : 0;
+    foreach ($customers as $customer) {
+        $customerId = (int)$customer['id'];
+        $openingDebtUsd = (float)($customer['opening_debt_usd'] ?? 0);
+        $openingDebtIqd = (float)($customer['opening_debt_iqd'] ?? 0);
+        $salesRemainingUsd = $salesRemainingByCustomer[$customerId] ?? 0;
+        $openingDebtIqdUsd = ($iqdToUsdRate > 0) ? ($openingDebtIqd / $iqdToUsdRate) : 0;
+        $totalDebt = round($openingDebtUsd + $openingDebtIqdUsd + $salesRemainingUsd, 2);
 
         $rows[] = [
-            'name' => (string)($row['name'] ?? ''),
-            'mobile1' => (string)($row['mobile1'] ?? ''),
-            'mobile2' => (string)($row['mobile2'] ?? ''),
-            'remaining_amount' => round($openingDebtUsd + $remainingUsd + $iqdAsUsd, 2),
+            'name' => (string)($customer['name'] ?? ''),
+            'mobile1' => (string)($customer['mobile1'] ?? ''),
+            'mobile2' => (string)($customer['mobile2'] ?? ''),
+            'total_debt' => $totalDebt,
         ];
     }
 

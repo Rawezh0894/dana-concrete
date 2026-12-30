@@ -301,7 +301,7 @@ if (!hasPermission('view_customer')) {
         canDelete: <?php echo hasPermission('delete_customer') ? 'true' : 'false'; ?>
     };
 </script>
-<script src="../assets/js/customer/export_customers_excel.js" nonce="<?php echo $csp_nonce; ?>"></script>
+<script src="../assets/js/customer/export_customers_excel.js?v=<?php echo time(); ?>" nonce="<?php echo $csp_nonce; ?>"></script>
 <script src="../assets/js/customer/export_payment_history_excel.js" nonce="<?php echo $csp_nonce; ?>"></script>
 </body>
 </html>
