@@ -36,9 +36,14 @@ if (!isset($_SESSION['user_id'])) {
 <div class="container-fluid py-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="mb-0" style="color: var(--seafoam-green); font-weight: bold;">کۆمپانیاکان</h2>
-        <?php if (hasPermission('add_company')): ?>
-        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addCompanyModal" style="background: var(--seafoam-green); font-weight: bold;">+ زیادکردنی کۆمپانیا</button>
-        <?php endif; ?>
+        <div>
+            <button class="btn btn-success me-2" id="exportCompaniesExcelBtn" style="background: var(--seafoam-green); font-weight: bold;">
+                <i class="fas fa-file-excel"></i> ئیکسپۆرتی Excel (.xlsx)
+            </button>
+            <?php if (hasPermission('add_company')): ?>
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addCompanyModal" style="background: var(--seafoam-green); font-weight: bold;">+ زیادکردنی کۆمپانیا</button>
+            <?php endif; ?>
+        </div>
     </div>
 
     <!-- Summary Cards -->
@@ -179,6 +184,7 @@ if (!isset($_SESSION['user_id'])) {
 <script src="https://code.jquery.com/jquery-3.6.0.min.js" nonce="<?php echo $csp_nonce; ?>"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" nonce="<?php echo $csp_nonce; ?>"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" nonce="<?php echo $csp_nonce; ?>"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js" nonce="<?php echo $csp_nonce; ?>"></script>
 <script src="../assets/js/swalAlert.js" nonce="<?php echo $csp_nonce; ?>"></script>
 <script src="../assets/js/comon/table-controler.js" nonce="<?php echo $csp_nonce; ?>"></script>
 <script src="../assets/js/company/add_company.js" nonce="<?php echo $csp_nonce; ?>"></script>
@@ -186,5 +192,6 @@ if (!isset($_SESSION['user_id'])) {
 <script src="../assets/js/company/update_company.js" nonce="<?php echo $csp_nonce; ?>"></script>
 <script src="../assets/js/company/delete_company.js" nonce="<?php echo $csp_nonce; ?>"></script>
 <script src="../assets/js/add_company/summary_cards.js" nonce="<?php echo $csp_nonce; ?>"></script>
+<script src="../assets/js/company/export_companies_excel.js?v=<?php echo time(); ?>" nonce="<?php echo $csp_nonce; ?>"></script>
 </body>
 </html>
